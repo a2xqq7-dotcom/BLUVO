@@ -23,6 +23,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _loading = MutableStateFlow(false)
     val loading = _loading.asStateFlow()
 
+    private val _message = MutableStateFlow<String?>(null)
+    val message = _message.asStateFlow()
+
     private val _selected = MutableStateFlow<VaultItem?>(null)
     val selected = _selected.asStateFlow()
 
@@ -39,25 +42,29 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun import(uri: Uri) {
         viewModelScope.launch {
             _loading.value = true
-            repo.importFromUri(uri)
+            val ok = repo.importFromUri(uri)
             _items.value = repo.listItems()
             _loading.value = false
+            _message.value = if (ok) "✅ تم حفظ الملف في الخزنة" else "❌ فشل الحفظ — قد يكون الملف محمياً"
         }
     }
 
     fun restore(item: VaultItem) {
         viewModelScope.launch {
-            repo.restoreItem(item)
+            val ok = repo.restoreItem(item)
             _items.value = repo.listItems()
+            _message.value = if (ok) "✅ تم الاسترجاع إلى المعرض" else "❌ فشل الاسترجاع"
         }
     }
 
     fun delete(item: VaultItem) {
         viewModelScope.launch {
-            repo.deleteItem(item)
+            val ok = repo.deleteItem(item)
             _items.value = repo.listItems()
+            _message.value = if (ok) "🗑 تم الحذف نهائياً" else "❌ فشل الحذف"
         }
     }
 
     fun select(item: VaultItem?) { _selected.value = item }
+    fun clearMessage() { _message.value = null }
 }

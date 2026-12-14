@@ -29,29 +29,35 @@ import com.bluvo.vault.MainViewModel
 import com.bluvo.vault.VaultItem
 import com.bluvo.vault.ui.components.AnimatedAmethystBackground
 import com.bluvo.vault.ui.theme.*
+import kotlinx.coroutines.delay
 
 @Composable
 fun HomeScreen(vm: MainViewModel, onSettings: () -> Unit) {
     val items by vm.items.collectAsState()
     val loading by vm.loading.collectAsState()
+    val message by vm.message.collectAsState()
+    val snackbar = remember { SnackbarHostState() }
 
     val picker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
-    ) { uris: List<Uri> ->
-        uris.forEach { vm.import(it) }
-    }
+    ) { uris: List<Uri> -> uris.forEach { vm.import(it) } }
 
     LaunchedEffect(Unit) { vm.refresh() }
+
+    LaunchedEffect(message) {
+        if (message != null) {
+            snackbar.showSnackbar(message!!)
+            delay(2000)
+            vm.clearMessage()
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         AnimatedAmethystBackground()
 
         Column(Modifier.fillMaxSize()) {
-            // شريط علوي
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
@@ -89,12 +95,16 @@ fun HomeScreen(vm: MainViewModel, onSettings: () -> Unit) {
             }
         }
 
-        // شريط التنقل الزجاجي السفلي
         GlassBottomBar(
             modifier = Modifier.align(Alignment.BottomCenter),
             onHome = { vm.refresh() },
             onAdd = { picker.launch(arrayOf("image/*", "video/*")) },
             onSettings = onSettings
+        )
+
+        SnackbarHost(
+            hostState = snackbar,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 90.dp)
         )
 
         if (loading) {
@@ -119,21 +129,11 @@ private fun GlassBottomBar(
             .fillMaxWidth()
             .clip(shape)
             .background(
-                Brush.verticalGradient(
-                    listOf(
-                        Amethyst2.copy(alpha = 0.65f),
-                        Amethyst1.copy(alpha = 0.85f)
-                    )
-                )
+                Brush.verticalGradient(listOf(Amethyst2.copy(alpha = 0.65f), Amethyst1.copy(alpha = 0.85f)))
             )
             .border(
                 width = 1.dp,
-                brush = Brush.verticalGradient(
-                    listOf(
-                        Amethyst6.copy(alpha = 0.55f),
-                        Amethyst5.copy(alpha = 0.15f)
-                    )
-                ),
+                brush = Brush.verticalGradient(listOf(Amethyst6.copy(alpha = 0.55f), Amethyst5.copy(alpha = 0.15f))),
                 shape = shape
             )
             .padding(horizontal = 24.dp, vertical = 14.dp)
@@ -145,19 +145,12 @@ private fun GlassBottomBar(
         ) {
             BarIcon(Icons.Rounded.Home, "الرئيسية", onClick = onHome)
 
-            // زر الإضافة البارز
             Box(
                 modifier = Modifier
                     .size(54.dp)
                     .clip(RoundedCornerShape(18.dp))
-                    .background(
-                        Brush.linearGradient(listOf(Amethyst4, Amethyst3))
-                    )
-                    .border(
-                        1.dp,
-                        Brush.linearGradient(listOf(Amethyst6, Amethyst5)),
-                        RoundedCornerShape(18.dp)
-                    )
+                    .background(Brush.linearGradient(listOf(Amethyst4, Amethyst3)))
+                    .border(1.dp, Brush.linearGradient(listOf(Amethyst6, Amethyst5)), RoundedCornerShape(18.dp))
                     .clickable { onAdd() },
                 contentAlignment = Alignment.Center
             ) {
@@ -171,10 +164,7 @@ private fun GlassBottomBar(
 
 @Composable
 private fun BarIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier.clickable { onClick() }
-    ) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable { onClick() }) {
         Icon(icon, label, tint = Amethyst6, modifier = Modifier.size(26.dp))
         Spacer(Modifier.height(4.dp))
         Text(label, color = Amethyst6.copy(alpha = 0.85f), fontSize = 11.sp)
@@ -189,19 +179,8 @@ private fun VaultThumb(item: VaultItem, onClick: () -> Unit) {
         modifier = Modifier
             .aspectRatio(1f)
             .clip(shape)
-            .background(
-                Brush.linearGradient(
-                    listOf(
-                        color.copy(alpha = 0.8f),
-                        Amethyst2.copy(alpha = 0.8f)
-                    )
-                )
-            )
-            .border(
-                1.dp,
-                Brush.linearGradient(listOf(Amethyst6.copy(alpha = 0.5f), Color.Transparent)),
-                shape
-            )
+            .background(Brush.linearGradient(listOf(color.copy(alpha = 0.8f), Amethyst2.copy(alpha = 0.8f))))
+            .border(1.dp, Brush.linearGradient(listOf(Amethyst6.copy(alpha = 0.5f), Color.Transparent)), shape)
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {

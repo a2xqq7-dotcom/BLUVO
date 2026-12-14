@@ -1,7 +1,7 @@
 package com.bluvo.vault
 
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,12 +15,13 @@ import com.bluvo.vault.ui.theme.BluvoTheme
 
 class MainActivity : FragmentActivity() {
     private val vm: MainViewModel by viewModels()
+    private var lastPauseTime: Long = 0L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setFlags(
-            android.view.WindowManager.LayoutParams.FLAG_SECURE,
-            android.view.WindowManager.LayoutParams.FLAG_SECURE
+            WindowManager.LayoutParams.FLAG_SECURE,
+            WindowManager.LayoutParams.FLAG_SECURE
         )
         setContent {
             BluvoTheme {
@@ -31,12 +32,10 @@ class MainActivity : FragmentActivity() {
                             vm.go(if (vm.prefs.isSetupDone()) Screen.LOCK else Screen.SETUP)
                         })
                         Screen.SETUP -> SetupScreen(vm.prefs) {
-                            vm.go(Screen.HOME)
-                            vm.refresh()
+                            vm.go(Screen.HOME); vm.refresh()
                         }
                         Screen.LOCK -> LockScreen(vm.prefs) {
-                            vm.go(Screen.HOME)
-                            vm.refresh()
+                            vm.go(Screen.HOME); vm.refresh()
                         }
                         Screen.HOME -> HomeScreen(vm) { vm.go(Screen.SETTINGS) }
                         Screen.VIEWER -> ViewerScreen(vm)
@@ -47,9 +46,17 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    override fun onStop() {
-        super.onStop()
-        // قفل تلقائي عند مغادرة التطبيق
-        if (vm.prefs.isSetupDone()) vm.go(Screen.LOCK)
+    override fun onPause() {
+        super.onPause()
+        lastPauseTime = System.currentTimeMillis()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val timeoutSec = vm.prefs.getLockTimeoutSeconds()
+        val elapsed = System.currentTimeMillis() - lastPauseTime
+        if (lastPauseTime > 0 && elapsed > timeoutSec * 1000L && vm.prefs.isSetupDone()) {
+            vm.go(Screen.LOCK)
+        }
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -29,15 +30,14 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
     var newPwd by remember { mutableStateOf("") }
     var msg by remember { mutableStateOf("") }
     var bioEnabled by remember { mutableStateOf(vm.prefs.isBiometricEnabled()) }
+    var lockTimeout by remember { mutableStateOf(vm.prefs.getLockTimeoutSeconds()) }
+    var showTimeoutMenu by remember { mutableStateOf(false) }
 
     Box(Modifier.fillMaxSize()) {
         AnimatedAmethystBackground()
 
         Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp)
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {
@@ -53,8 +53,7 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
                 Spacer(Modifier.height(12.dp))
 
                 OutlinedTextField(
-                    value = oldPwd,
-                    onValueChange = { oldPwd = it; msg = "" },
+                    value = oldPwd, onValueChange = { oldPwd = it; msg = "" },
                     label = { Text("كلمة المرور الحالية") },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -68,12 +67,9 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
                         unfocusedTextColor = Amethyst7
                     )
                 )
-
                 Spacer(Modifier.height(10.dp))
-
                 OutlinedTextField(
-                    value = newPwd,
-                    onValueChange = { newPwd = it; msg = "" },
+                    value = newPwd, onValueChange = { newPwd = it; msg = "" },
                     label = { Text("كلمة المرور الجديدة") },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -87,14 +83,11 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
                         unfocusedTextColor = Amethyst7
                     )
                 )
-
                 if (msg.isNotEmpty()) {
                     Spacer(Modifier.height(8.dp))
                     Text(msg, color = if (msg.startsWith("✅")) Color(0xFF6BCB77) else Color(0xFFFF6B6B), fontSize = 13.sp)
                 }
-
                 Spacer(Modifier.height(14.dp))
-
                 Button(
                     onClick = {
                         if (!vm.prefs.verifyPassword(oldPwd)) msg = "كلمة المرور الحالية خاطئة"
@@ -107,30 +100,63 @@ fun SettingsScreen(vm: MainViewModel, onBack: () -> Unit) {
                     },
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = Amethyst4)
-                ) {
-                    Text("تحديث", color = Amethyst7, fontWeight = FontWeight.Bold)
-                }
+                ) { Text("تحديث", color = Amethyst7, fontWeight = FontWeight.Bold) }
             }
 
             Spacer(Modifier.height(14.dp))
 
             GlassCard(Modifier.fillMaxWidth()) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.weight(1f)) {
                         Text("فتح بالبصمة", color = Amethyst7, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Text("استخدم بصمتك بدلاً من كلمة المرور", color = Amethyst6.copy(alpha = 0.8f), fontSize = 12.sp)
                     }
                     Switch(
                         checked = bioEnabled,
-                        onCheckedChange = {
-                            bioEnabled = it
-                            vm.prefs.setBiometricEnabled(it)
-                        },
+                        onCheckedChange = { bioEnabled = it; vm.prefs.setBiometricEnabled(it) },
                         colors = SwitchDefaults.colors(checkedThumbColor = Amethyst7, checkedTrackColor = Amethyst4)
                     )
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+
+            GlassCard(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Column(Modifier.weight(1f)) {
+                        Text("مدة القفل التلقائي", color = Amethyst7, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Text("متى يُقفل التطبيق بعد الخروج منه؟", color = Amethyst6.copy(alpha = 0.8f), fontSize = 12.sp)
+                    }
+                    Box {
+                        OutlinedButton(
+                            onClick = { showTimeoutMenu = true },
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = Amethyst5)
+                        ) {
+                            Text(
+                                when (lockTimeout) {
+                                    0 -> "فوراً"
+                                    60 -> "دقيقة"
+                                    600 -> "10 دقائق"
+                                    else -> "فوراً"
+                                }
+                            )
+                            Icon(Icons.Rounded.KeyboardArrowDown, null, modifier = Modifier.size(18.dp))
+                        }
+                        DropdownMenu(
+                            expanded = showTimeoutMenu,
+                            onDismissRequest = { showTimeoutMenu = false }
+                        ) {
+                            DropdownMenuItem(text = { Text("فوراً") }, onClick = {
+                                lockTimeout = 0; vm.prefs.setLockTimeoutSeconds(0); showTimeoutMenu = false
+                            })
+                            DropdownMenuItem(text = { Text("بعد دقيقة") }, onClick = {
+                                lockTimeout = 60; vm.prefs.setLockTimeoutSeconds(60); showTimeoutMenu = false
+                            })
+                            DropdownMenuItem(text = { Text("بعد 10 دقائق") }, onClick = {
+                                lockTimeout = 600; vm.prefs.setLockTimeoutSeconds(600); showTimeoutMenu = false
+                            })
+                        }
+                    }
                 }
             }
 
