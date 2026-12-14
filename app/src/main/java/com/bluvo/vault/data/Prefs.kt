@@ -75,4 +75,6 @@ class Prefs(context: Context) {
         val bytes = md.digest((salt + input).toByteArray(Charsets.UTF_8))
         return bytes.joinToString("") { "%02x".format(it) }
     }
+    fun getLockTimeoutSeconds(): Int = sp.getInt("lock_timeout", 0)
+    fun setLockTimeoutSeconds(v: Int) { sp.edit().putInt("lock_timeout", v).apply() }
 }
